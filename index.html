@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Merry Christmas · 手势粒子圣诞树</title>
+<link rel="stylesheet" href="./css/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="stage"></canvas>
+  <video id="cam" playsinline muted autoplay style="display:none"></video>
+
+  <header class="hud hud-tl">
+    <h1 id="title" title="点击可改标题" contenteditable="true" spellcheck="false">Merry Christmas</h1>
+    <p class="sub">手势粒子圣诞树 · 上传你们的照片</p>
+  </header>
+
+  <div class="hud hud-tr cam-box off" id="camBox">
+    <canvas id="camOverlay" width="320" height="240"></canvas>
+    <div class="cam-status" id="camStatus">摄像头未开启</div>
+  </div>
+
+  <div class="hud hud-bc" id="gestureHint">
+    <span class="g"><b>✊</b>握拳 · 聚成树</span>
+    <span class="g"><b>🖐️</b>张手 · 散成星云</span>
+    <span class="g"><b>🤏</b>捏住 · 抓照片</span>
+    <span class="g"><b>🫶</b>比心 · 放烟花</span>
+    <span class="g"><b>👋</b>移动 · 转视角</span>
+  </div>
+
+  <div class="hud hud-bl" id="statusBar">
+    <span id="stateLabel">树形态</span>
+    <span class="sep"></span>
+    <span id="gestureLabel">—</span>
+    <span class="sep"></span>
+    <span id="photoLabel">照片 0</span>
+    <span class="sep"></span>
+    <span id="saveInfo"></span>
+    <span class="sep"></span>
+    <span id="fpsLabel">0 FPS</span>
+  </div>
+
+  <nav class="hud hud-br toolbar">
+    <button id="btnCam" class="btn btn-primary">开启摄像头</button>
+    <button id="btnPhoto" class="btn">上传照片</button>
+    <button id="btnSave" class="btn">保存图片</button>
+    <button id="btnReset" class="btn">重置</button>
+  </nav>
+
+  <input type="file" id="fileInput" accept="image/*" multiple class="visually-hidden" />
+  <div id="dropHint" class="drop-hint">把照片拖到这里，就会挂到树上</div>
+  <div id="focusCaption" class="focus-caption"></div>
+  <div id="toast" class="toast"></div>
+
+  <div id="loader" class="loader">
+    <div class="spinner"></div>
+    <p>正在点亮圣诞树…</p>
+  </div>
+</div>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

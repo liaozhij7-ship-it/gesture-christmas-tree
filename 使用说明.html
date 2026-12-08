@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>手势粒子圣诞树 · 使用说明</title>
+<style>
+  :root{
+    --gold:#d4af37; --champagne:#f3e2b8; --ink:#0a0e18;
+    --line:rgba(212,175,55,.28); --text:#e9eef7; --dim:#93a3c0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif;
+    background:
+      radial-gradient(1200px 700px at 50% -10%,rgba(212,175,55,.10),transparent 60%),
+      var(--ink);
+    color:var(--text);line-height:1.85;padding:48px 24px 96px;
+  }
+  .wrap{max-width:920px;margin:0 auto}
+  h1{
+    font-family:Georgia,"Times New Roman",serif;font-weight:400;
+    font-size:38px;letter-spacing:.14em;color:var(--champagne);
+    text-shadow:0 0 30px rgba(212,175,55,.35);margin-bottom:6px;
+  }
+  .lead{color:var(--dim);font-size:14px;letter-spacing:.1em;margin-bottom:36px}
+  h2{
+    font-size:19px;color:var(--champagne);letter-spacing:.1em;
+    margin:44px 0 14px;padding-left:14px;border-left:3px solid var(--gold);
+  }
+  h3{font-size:15.5px;color:#fff;margin:24px 0 8px;letter-spacing:.06em}
+  p{margin:10px 0;font-size:14.5px}
+  ul,ol{margin:10px 0 10px 22px;font-size:14.5px}
+  li{margin:6px 0}
+  code{
+    background:rgba(212,175,55,.10);border:1px solid var(--line);
+    padding:1px 7px;border-radius:5px;font-size:13px;color:var(--champagne);
+    font-family:"Cascadia Mono",Consolas,monospace;
+  }
+  pre{
+    background:rgba(0,0,0,.42);border:1px solid var(--line);border-radius:10px;
+    padding:16px 18px;overflow-x:auto;margin:14px 0;
+    font-family:"Cascadia Mono",Consolas,monospace;font-size:13px;color:#d8e2f2;
+  }
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+  th,td{border:1px solid rgba(212,175,55,.18);padding:10px 12px;text-align:left;vertical-align:top}
+  th{background:rgba(212,175,55,.10);color:var(--champagne);font-weight:600;letter-spacing:.05em}
+  td:first-child{white-space:nowrap;color:var(--champagne)}
+  .card{
+    background:rgba(255,255,255,.035);border:1px solid var(--line);
+    border-radius:14px;padding:20px 24px;margin:18px 0;
+  }
+  .warn{border-color:rgba(255,140,120,.35);background:rgba(255,120,100,.07)}
+  .warn h3{color:#ffb0a0}
+  .tag{
+    display:inline-block;font-size:11.5px;letter-spacing:.08em;
+    border:1px solid var(--line);border-radius:999px;padding:2px 11px;
+    color:var(--champagne);margin-right:8px;vertical-align:middle;
+  }
+  .foot{margin-top:56px;padding-top:20px;border-top:1px solid rgba(212,175,55,.18);color:var(--dim);font-size:12.5px}
+  kbd{
+    background:#182034;border:1px solid rgba(255,255,255,.14);border-bottom-width:2px;
+    border-radius:5px;padding:1px 7px;font-size:12.5px;color:#fff;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>手势粒子圣诞树</h1>
+  <p class="lead">Three.js 粒子树 &nbsp;·&nbsp; MediaPipe 手势识别 &nbsp;·&nbsp; 完全本地运行，断网可用</p>
+
+  <div class="card">
+    <h3 style="margin-top:0">它是什么</h3>
+    <p>一棵由数千颗粒子组成的 3D 圣诞树。对着摄像头比手势就能操控它：握拳让粒子聚拢成树，张开手掌让整棵树炸成星云，捏合手指把挂在树上的照片拉到眼前。所有依赖（Three.js、MediaPipe 手势模型、视觉识别 WASM）都已打包进本地 <code>vendor/</code> 目录，<strong>运行期间不连任何外网</strong>，摄像头画面也只在本机处理，不上传。</p>
+  </div>
+
+  <h2>一、怎么跑起来</h2>
+  <p>因为用到摄像头和 ES Module，<strong>不能直接双击 index.html</strong>（浏览器会拦截），必须通过本地服务器打开一次：</p>
+  <table>
+    <tr><th>系统</th><th>操作</th></tr>
+    <tr><td>Windows</td><td>双击目录下的 <code>启动.cmd</code>，浏览器会自动打开 <code>http://127.0.0.1:8000/</code></td></tr>
+    <tr><td>macOS / Linux</td><td>终端里执行 <code>./启动.sh</code>（或 <code>node server.js</code>）</td></tr>
+    <tr><td>手动</td><td>在目录里执行 <code>python -m http.server 8000</code>，再访问 <code>http://127.0.0.1:8000/</code></td></tr>
+  </table>
+  <p>端口被占用时 <code>server.js</code> 会自动往后找可用端口，以浏览器实际打开的地址为准。关闭：在终端按 <kbd>Ctrl</kbd>+<kbd>C</kbd>。</p>
+  <p>上面三种方式里，<strong>只有 <code>server.js</code>（<code>启动.cmd</code> / <code>启动.sh</code>）能实时扫 <code>images/</code> 目录</strong>；用 <code>python -m http.server</code> 时会改读 <code>images/manifest.json</code> 这份静态清单，照片能挂上，但清单可能是旧的（见第三节）。</p>
+  <div class="card warn">
+    <h3 style="margin-top:0">注意</h3>
+    <p>浏览器只允许在 <code>localhost</code> 或 <code>https://</code> 下调用摄像头，这是浏览器的安全策略，与本项目无关。用局域网 IP（如 <code>http://192.168.x.x:8000</code>）打开时树能正常显示，但摄像头会被拒绝，鼠标和键盘依然可用。</p>
+  </div>
+
+  <h2>一·五、放到 GitHub Pages（Mac / 手机直接开网址就能用）</h2>
+  <p>本项目是纯静态页面，GitHub Pages 是 <code>https://</code>，摄像头权限自然满足，所以<strong>部署后 Mac、iPad、手机都不用装任何东西，打开网址即可</strong>。步骤：</p>
+  <ol>
+    <li>把整个 <code>gesture-christmas-tree/</code> 目录推到一个 GitHub 仓库（<strong>必须是公开仓库</strong>，免费版 Pages 只支持公开仓库；<strong>这意味着 <code>images/</code> 里的照片也会公开</strong>，介意的话别放私密照片）。</li>
+    <li>仓库 → Settings → Pages → Source 选分支和目录（如果把项目放在仓库根目录就选 <code>/ (root)</code>；如果仓库根目录就是项目本身，同样选 root）。</li>
+    <li>等一两分钟，拿到 <code>https://你的用户名.github.io/仓库名/</code>，打开即用。</li>
+  </ol>
+  <div class="card">
+    <h3 style="margin-top:0">固化照片在 GitHub 上怎么工作</h3>
+    <p>Pages 跑不了 <code>server.js</code>，所以页面会先问 <code>/api/images</code>（本地有），拿不到就改读 <code>images/manifest.json</code>（静态清单，Pages 上有）。<code>manifest.json</code> 由本地服务器自动维护：<strong>你只要在本地跑一次 <code>启动.cmd</code> 并刷新页面，清单就会自动更新</strong>，然后 <code>git add . &amp;&amp; git commit &amp;&amp; git push</code> 即可。</p>
+    <p>注意：只往 <code>images/</code> 里加照片、但不本地跑一次就直接 push，线上不会显示新照片（清单没更新）。</p>
+  </div>
+  <p>仓库根目录已带 <code>.nojekyll</code>，避免 GitHub 用 Jekyll 处理时改动文件；<code>vendor/</code> 约 27MB 一起提交，单文件远小于 100MB 限制。手机首次打开要下载这 27MB，之后走浏览器缓存。</p>
+
+  <h2>二、玩法</h2>
+  <table>
+    <tr><th>动作</th><th>效果</th></tr>
+    <tr><td>✊ 握拳</td><td>粒子聚拢成圣诞树</td></tr>
+    <tr><td>🖐️ 张开手掌</td><td>整棵树炸开成星云</td></tr>
+    <tr><td>🤏 拇指食指捏住</td><td><strong>抓照片</strong>：捏住时照片跟着手移动，松开就挂回树上（挂的位置由松手时手的位置决定）</td></tr>
+    <tr><td>🫶 单手比心</td><td>放一组烟花（也可按键盘 <kbd>F</kbd>）</td></tr>
+    <tr><td>👋 手在画面里移动</td><td>转动视角（左右转、上下俯仰）</td></tr>
+  </table>
+  <p>点页面右下角<strong>「开启摄像头」</strong>并允许权限即可开始。<strong>页面上不显示摄像头画面</strong>（只做识别，画面不外露）；左下角状态栏会显示当前识别到的手势，按钮文字变成「关闭摄像头」即表示已在运行。想看画面和手部骨架做调试，把 <code>js/config.js</code> 里的 <code>ui.showCameraPreview</code> 改成 <code>true</code> 即可。</p>
+
+  <h3>不用摄像头也能玩</h3>
+  <table>
+    <tr><th>操作</th><th>效果</th></tr>
+    <tr><td>鼠标左键拖拽</td><td>转动视角</td></tr>
+    <tr><td>滚轮</td><td>拉近 / 拉远</td></tr>
+    <tr><td><kbd>T</kbd></td><td>聚成树</td></tr>
+    <tr><td><kbd>S</kbd></td><td>散成星云</td></tr>
+    <tr><td><kbd>F</kbd></td><td>放一组烟花（等同比心）</td></tr>
+    <tr><td><kbd>H</kbd></td><td>隐藏 / 显示全部界面（适合截图录屏）</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>取消照片聚焦；捏着照片时等于松手</td></tr>
+    <tr><td><kbd>D</kbd></td><td>在控制台打印手势识别调试值</td></tr>
+  </table>
+  <p>另外访问 <code>http://127.0.0.1:8000/?demo=1</code> 会进入<strong>演示模式</strong>：自动轮播「聚成树 → 散开 → 抓放照片 → 聚焦照片 → 烟花」，并自动隐藏界面，投大屏或录屏用。</p>
+  <p><strong>点击</strong>任意一张照片仍然可以拉到眼前聚焦，点空白处取消；聚焦和抓放是两套独立操作。</p>
+  <div class="card warn">
+    <h3 style="margin-top:0">比心手势的识别还没在真人手上验证过</h3>
+    <p>比心（拇指尖贴食指尖、其余三指收起）的判定阈值是按合成手部坐标调出来的，单元测试通过，但和握拳的区分在真人手上可能偏敏感或偏迟钝。如果发现<strong>握拳时误放烟花</strong>，把 <code>js/config.js</code> 里的 <code>gestures.heartRatio</code> 调小（如 0.24）；如果<strong>比心没反应</strong>，调大（如 0.38）。实在调不好，直接按 <kbd>F</kbd> 放烟花。</p>
+  </div>
+
+  <h2>三、挂照片</h2>
+  <h3 style="margin-top:0">方式 A：固化在 images/ 文件夹（推荐，刷新不丢）</h3>
+  <ol>
+    <li>把照片文件直接放进项目里的 <code>images/</code> 文件夹。</li>
+    <li>重新双击 <code>启动.cmd</code>（或刷新页面）——照片会<strong>自动读取并挂上树</strong>，不用点任何按钮。</li>
+    <li>支持 jpg / jpeg / png / webp / gif / bmp / avif；中文文件名没问题，文件名就是聚焦时显示的标题。</li>
+    <li>按文件名排序挂树，最多 60 张（上限在 <code>js/config.js</code> 的 <code>photos.maxCount</code>），超出的会在页面上提示跳过多少张。</li>
+  </ol>
+  <h3>方式 B：临时上传（只在本次打开有效）</h3>
+  <ol>
+    <li>点右下角<strong>「上传照片」</strong>，或直接把图片<strong>拖拽进页面</strong>。</li>
+    <li>这批照片只存在于当前页面的内存里，<strong>刷新页面就会消失</strong>；想长期保留请用方式 A。</li>
+  </ol>
+  <p>两种方式混用也行：固化照片 + 临时再补几张。</p>
+  <ol>
+    <li>照片会自动套上金边框 + 白卡纸，沿螺旋线挂到树身上。</li>
+    <li><strong>点击</strong>任意一张照片 → 拉到眼前聚焦；点空白处取消。开启摄像头后，捏合手势会抓取离手最近的那张。</li>
+    <li>点<strong>「保存图片」</strong>可把当前画面导出成 PNG（左下角会显示上次导出的文件大小）。</li>
+  </ol>
+  <div class="card warn">
+    <h3 style="margin-top:0">清单从哪来</h3>
+    <p>页面按顺序找两个来源：<code>/api/images</code>（本地 <code>server.js</code> 实时扫 <code>images/</code> 目录，最准）→ <code>images/manifest.json</code>（静态清单，GitHub Pages 上用）。两个都拿不到时，页面不会报错，只是没有固化照片，仍可用「上传照片」临时添加。标题文字（点左上角 "Merry Christmas" 可改）存在浏览器本地，不会丢。</p>
+  </div>
+
+  <h2>四、想改风格？改这一个文件</h2>
+  <p>绝大多数可调项都集中在 <code>js/config.js</code>，改完刷新页面即可生效，不用动其他文件：</p>
+  <table>
+    <tr><th>参数</th><th>作用</th></tr>
+    <tr><td><code>tree.ornamentCount</code></td><td>树体粒子数量（越多越密，也越吃性能）</td></tr>
+    <tr><td><code>tree.height / baseRadius</code></td><td>树高与底部半径</td></tr>
+    <tr><td><code>palette</code></td><td>配色：午夜蓝底、金色、香槟、圣诞红、深绿</td></tr>
+    <tr><td><code>bloom</code></td><td>泛光强度 / 半径 / 阈值（太亮就调小 strength）</td></tr>
+    <tr><td><code>camera.radius / polar</code></td><td>默认镜头距离与俯仰角</td></tr>
+    <tr><td><code>gestures.pinchRatio / fistRatio / openSpread</code></td><td>手势灵敏度阈值（手大或手小可以微调）</td></tr>
+    <tr><td><code>photos.frameSize / helixRadius / helixTurn</code></td><td>照片大小、挂饰离树身的距离、螺旋圈数</td></tr>
+  </table>
+
+  <h3>目录结构</h3>
+  <pre>gesture-christmas-tree/
+├─ index.html          页面结构 + importmap
+├─ 启动.cmd / 启动.sh   一键启动
+├─ images/             ★ 把照片放这里，启动自动挂上树
+│  └─ manifest.json    照片清单（本地服务器自动维护，GitHub Pages 靠它）
+├─ server.js           零依赖本地服务器（含 /api/images 照片清单）
+├─ .nojekyll           GitHub Pages 用：跳过 Jekyll 处理
+├─ test-gestures.mjs   手势判定单元测试（改阈值后可跑）
+├─ css/style.css       界面样式
+├─ js/
+│  ├─ config.js        ★ 所有可调参数集中在这里
+│  ├─ main.js          主控：状态机 + 渲染循环 + 界面交互
+│  ├─ stage.js         渲染器 / 相机 / 灯光 / 泛光后期
+│  ├─ tree.js          粒子树、星云、灯珠、雪花、树顶星
+│  ├─ photos.js        照片金框生成、螺旋排布、聚焦、抓放
+│  ├─ fireworks.js     烟花粒子
+│  ├─ gestures.js      MediaPipe 接入、摄像头预览、骨架绘制
+│  └─ gesture-logic.js 手势判定核心（纯函数，可单测）
+└─ vendor/             Three.js + MediaPipe WASM + 手势模型（本地）</pre>
+
+  <h2>五、手势不准怎么办</h2>
+  <p>手势识别对光照和距离比较敏感，可以按下面顺序排查：</p>
+  <ul>
+    <li><strong>光要够</strong>：手部要有正面光，别背光、逆光。</li>
+    <li><strong>离镜头 40~60cm</strong>，手整个入镜，别只露指尖。</li>
+    <li><strong>动作要做满</strong>：握拳要真握紧，张手要五指伸直摊开。</li>
+    <li>还是不稳：调 <code>js/config.js</code> 里的 <code>gestures.stableFrames</code>（改成 6 更稳，3 更灵敏）。</li>
+    <li>想知道识别到底看到了什么：按 <kbd>D</kbd>，看浏览器控制台输出的原始数值。</li>
+  </ul>
+  <p>判定逻辑本身有单元测试覆盖，改完阈值可以跑一下：</p>
+  <pre>node test-gestures.mjs</pre>
+  <p>会输出张开手掌 / 握拳 / 捏合 / 放松半握 四种姿态的判定结果，全绿说明阈值合理。</p>
+
+  <h2>六、已知限制</h2>
+  <ul>
+    <li>临时上传的照片不落盘，刷新即丢；放进 <code>images/</code> 的才会长期保留（见上文第三节）。</li>
+    <li>比心识别只在合成数据上验证过，真人手上可能与握拳混淆，阈值可调（见第二节提示框）；<kbd>F</kbd> 键可替代。</li>
+    <li>抓放只在演示模式（自动）里实跑验证过，真实手势下的手感需要你自己试。</li>
+    <li>手机浏览器可用鼠标/触摸拖拽，但手机自身不开放 <code>localhost</code> 摄像头权限，需要另做公网或局域网方案才能用手机当遥控器。</li>
+    <li>没有内置背景音乐（避免打包版权音频），需要的话可以放一个 mp3 并做自动播放控制。</li>
+  </ul>
+
+  <div class="foot">
+    技术栈：Three.js r160（粒子系统 + UnrealBloom 泛光后期）&nbsp;·&nbsp; MediaPipe Tasks Vision 0.10.14（HandLandmarker，21 关键点）&nbsp;·&nbsp; 原生 ES Module，无打包工具、无后端。
+  </div>
+
+</div>
+</body>
+</html>

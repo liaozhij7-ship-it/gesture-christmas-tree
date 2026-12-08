@@ -1,0 +1,5 @@
+把照片放进这个文件夹（images/），重启「启动.cmd」后刷新页面即可自动挂上圣诞树。
+
+支持格式：jpg / jpeg / png / webp / gif / bmp / avif
+最多 60 张（上限在 js/config.js 的 photos.maxCount）
+文件名会显示为聚焦时的照片标题，中文文件名也没问题。
