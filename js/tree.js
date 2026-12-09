@@ -243,7 +243,7 @@ export function createTree(scene) {
     treeFn: (i, n) => {
       const t = 0.02 + (i / n) * 0.9;
       const y = t * C.height;
-      const r = C.baseRadius * Math.pow(1 - t, 0.85) * 1.04;
+      const r = C.baseRadius * Math.pow(1 - t, 0.85) * 1.15 + 0.2;
       const a = t * TAU * 8.5;
       return V(Math.cos(a) * r, y, Math.sin(a) * r);
     },
@@ -288,19 +288,153 @@ export function createTree(scene) {
   });
   group.add(dust.points);
 
-  /* ---------- 实心树身：多层枝层 + 不透光内核 ---------- */
+  /* ---------- 树身：按真实冷杉结构生成的一根根枝条 ---------- */
   const liner = new THREE.Group();
-  // 枝层材质：顶点色做明暗（枝梢亮、靠近树干暗），整体不透光
+
+  /** 针叶枝贴图：主枝 + 两侧小枝 + 短针叶，透明底，靠 alphaTest 裁出参差的针叶轮廓 */
+  const makeBoughTexture = (w = 128, h = 512) => {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineCap = 'round';
+    const twig = (x0, y0, ang, len, width, depth) => {
+      const x1 = x0 + Math.sin(ang) * len;
+      const y1 = y0 - Math.cos(ang) * len;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+      const n = Math.max(4, Math.floor(len / 3));
+      for (let i = 0; i < n; i++) {
+        const t = i / n;
+        const px = x0 + (x1 - x0) * t;
+        const py = y0 + (y1 - y0) * t;
+        const nl = (4.5 + 5 * (1 - t)) * (depth === 0 ? 1 : 0.8);
+        for (const s of [-1, 1]) {
+          const a2 = ang + s * (0.7 + Math.random() * 0.4);
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(px + Math.sin(a2) * nl, py - Math.cos(a2) * nl);
+          ctx.stroke();
+        }
+      }
+      if (depth < 1) {
+        const m = Math.max(2, Math.floor(len / 24));
+        for (let i = 1; i <= m; i++) {
+          const t = i / (m + 1);
+          const px = x0 + (x1 - x0) * t;
+          const py = y0 + (y1 - y0) * t;
+          for (const s of [-1, 1]) {
+            twig(px, py, ang + s * (0.8 + Math.random() * 0.3), len * 0.4 * (1 - t * 0.5), Math.max(1, width * 0.55), depth + 1);
+          }
+        }
+      }
+    };
+    twig(w / 2, h - 2, 0, h - 10, 3, 0);   // 贴图底部 = 枝根，顶部 = 枝梢
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+  };
+
+  const tipColor = new THREE.Color(P.evergreen).lerp(new THREE.Color(P.champagne), 0.3).multiplyScalar(1.15);
+  const innerColor = new THREE.Color(P.deepGreen).multiplyScalar(0.7);
+  const bPos = [];
+  const bUv = [];
+  const bCol = [];
+  const bIdx = [];
+  const tmpC = new THREE.Color();
+
+  /** 加一根枝条：从 (ox,oy,oz) 沿水平方向 (dirX,dirZ) 伸出，先下垂（droop）后上翘（lift） */
+  const addFrond = (ox, oy, oz, dirX, dirZ, len, width, droop, lift, shade, roll) => {
+    const S = 5;
+    const base = bPos.length / 3;
+    // 宽度方向带一个随机翻滚角：真树的枝叶面不是水平薄片，侧面看也有面积
+    const cr = Math.cos(roll);
+    const sr = Math.sin(roll);
+    const sx = -dirZ * cr;
+    const sz = dirX * cr;
+    const sy = sr;
+    const hw = width * 0.5;
+    for (let k = 0; k <= S; k++) {
+      const u = k / S;
+      const cx = ox + dirX * len * u;
+      const cz = oz + dirZ * len * u;
+      const cy = oy + len * (droop * u + lift * u * u);
+      bPos.push(cx - sx * hw, cy - sy * hw, cz - sz * hw, cx + sx * hw, cy + sy * hw, cz + sz * hw);
+      bUv.push(0, u, 1, u);
+      tmpC.copy(innerColor).lerp(tipColor, Math.pow(u, 1.25) * shade);
+      tmpC.multiplyScalar(0.85 + Math.random() * 0.3);
+      bCol.push(tmpC.r, tmpC.g, tmpC.b, tmpC.r, tmpC.g, tmpC.b);
+      if (k < S) {
+        const a = base + k * 2;
+        bIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      }
+    }
+  };
+
+  // 真实冷杉：枝条一轮一轮（whorl）从树干往外长，越往下越长；每根主枝上还有两侧小枝
+  const whorls = 18;
+  for (let w = 0; w < whorls; w++) {
+    const t = w / (whorls - 1);                       // 0 = 最底层
+    const y = 1.2 + t * (C.height - 2.4);
+    const R = C.baseRadius * Math.pow(1 - t, 0.88) * 0.98 + 0.35;
+    const n = Math.max(7, Math.round(7 + 20 * (1 - t)));
+    const phase = Math.random() * TAU;
+    for (let i = 0; i < n; i++) {
+      const a = phase + (i / n) * TAU + rand(-0.14, 0.14);
+      const dx = Math.cos(a);
+      const dz = Math.sin(a);
+      const len = R * rand(0.88, 1.1);
+      const width = len * rand(0.5, 0.66);
+      const droop = rand(-0.4, -0.22) * (1 - t * 0.4);  // 先往下垂
+      const lift = rand(0.34, 0.55);                    // 枝梢上翘
+      const shade = rand(0.72, 1);
+      const r0 = 0.25;
+      addFrond(dx * r0, y, dz * r0, dx, dz, len, width, droop, lift, shade, rand(-0.75, 0.75));
+      const sub = Math.max(3, Math.round(7 * (1 - t * 0.5)));
+      for (let k = 1; k <= sub; k++) {
+        const u = k / (sub + 1);
+        const reach = len * u;
+        const py = y + len * (droop * u + lift * u * u);
+        const px = dx * (r0 + reach);
+        const pz = dz * (r0 + reach);
+        for (const s of [-1, 1]) {
+          const a2 = a + s * rand(0.55, 1.0);
+          const sl = len * (0.5 - 0.28 * u) * rand(0.85, 1.15);
+          addFrond(px, py, pz, Math.cos(a2), Math.sin(a2), sl, sl * 0.7, droop * 0.7, lift * 0.9, shade * 0.95, rand(-1.0, 1.0));
+        }
+      }
+    }
+  }
+
+  const boughGeo = new THREE.BufferGeometry();
+  boughGeo.setAttribute('position', new THREE.Float32BufferAttribute(bPos, 3));
+  boughGeo.setAttribute('uv', new THREE.Float32BufferAttribute(bUv, 2));
+  boughGeo.setAttribute('color', new THREE.Float32BufferAttribute(bCol, 3));
+  boughGeo.setIndex(bIdx);
+  boughGeo.computeVertexNormals();
+
   const linerMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
+    map: makeBoughTexture(),
     vertexColors: true,
-    roughness: 0.82,
-    metalness: 0.04,
-    envMapIntensity: 0.3,
-    transparent: true,
-    opacity: 1,
+    roughness: 0.85,
+    metalness: 0,
+    envMapIntensity: 0.25,
     side: THREE.DoubleSide,
+    alphaTest: 0.35,
+    transparent: false,
+    opacity: 1,
   });
+  liner.add(new THREE.Mesh(boughGeo, linerMat));
+
+  // 内芯：只挡树干附近，枝层之间仍能看到暗的内部（真树就是这样）
   const coreMat = new THREE.MeshStandardMaterial({
     color: P.deepGreen,
     roughness: 0.95,
@@ -309,52 +443,8 @@ export function createTree(scene) {
     transparent: true,
     opacity: 1,
   });
-  const tipColor = new THREE.Color(P.evergreen).lerp(new THREE.Color(P.champagne), 0.12).multiplyScalar(0.8);
-  const innerColor = new THREE.Color(P.deepGreen).multiplyScalar(0.55);
-
-  /** 一层枝叶：锥形裙摆，裙边按角度起伏成枝梢，并向下垂 */
-  const makeTier = (radius, height, teeth, phase) => {
-    const geo = new THREE.ConeGeometry(radius, height, Math.max(144, teeth * 10), 8, true);
-    const pos = geo.attributes.position;
-    const col = new Float32Array(pos.count * 3);
-    const c = new THREE.Color();
-    for (let k = 0; k < pos.count; k++) {
-      const x = pos.getX(k);
-      const y = pos.getY(k);
-      const z = pos.getZ(k);
-      const v = (height / 2 - y) / height;           // 0 = 锥尖，1 = 裙边
-      const a = Math.atan2(z, x);
-      const wave = Math.sin(a * teeth + phase);
-      const wave2 = Math.sin(a * teeth * 2.3 + phase * 1.7);
-      // 越靠裙边起伏越大：形成一根根伸出去的枝梢
-      const amp = Math.pow(v, 2.2);
-      const scale = 1 + amp * (0.17 * wave + 0.06 * wave2);
-      pos.setXYZ(k, x * scale, y - amp * (0.55 + 0.45 * wave) * height * 0.16, z * scale);
-      // 明暗：枝梢挂霜偏亮，靠近树干偏暗，再叠一点逐点噪声做针叶感
-      c.copy(innerColor).lerp(tipColor, Math.pow(v, 1.6) * (0.62 + 0.38 * (0.5 + 0.5 * wave)));
-      c.multiplyScalar(0.9 + Math.random() * 0.2);
-      col[k * 3] = c.r;
-      col[k * 3 + 1] = c.g;
-      col[k * 3 + 2] = c.b;
-    }
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    geo.computeVertexNormals();
-    return geo;
-  };
-
-  const tiers = C.coneLayers;
-  const step = (C.height * 0.84) / tiers;
-  for (let i = 0; i < tiers; i++) {
-    const t0 = i / tiers;                                  // 0 = 最底层
-    const r = C.baseRadius * Math.pow(1 - t0, 0.85) * 0.9 + 0.45;
-    const h = step * 2.05;                                 // 层与层重叠，看不到缝
-    const tier = new THREE.Mesh(makeTier(r, h, 17 + (i % 3) * 3, i * 1.9), linerMat);
-    tier.position.y = t0 * C.height * 0.84 + h / 2;
-    liner.add(tier);
-  }
-  // 内核：整棵树那么高的实心锥，彻底挡住后面的星星和粒子
   const core = new THREE.Mesh(
-    new THREE.ConeGeometry(C.baseRadius * 0.74, C.height * 0.97, 48, 1, true),
+    new THREE.ConeGeometry(C.baseRadius * 0.5, C.height * 0.97, 32, 1, true),
     coreMat
   );
   core.position.y = C.height * 0.485;
@@ -452,7 +542,7 @@ export function createTree(scene) {
     const t = i / ribbonSeg;
     const y = 1.4 + t * (C.height * 0.9);
     const k = (y / C.height);                       // 0 底 → 1 尖
-    const radius = C.baseRadius * Math.pow(1 - k, 0.85) * 1.09 + 0.15;
+    const radius = C.baseRadius * Math.pow(1 - k, 0.85) * 1.2 + 0.3;
     const a = t * D.ribbonTurns * TAU;
     const w = D.ribbonWidth * (1 - t * 0.62);       // 越往上越窄
     const cx = Math.cos(a) * radius;
@@ -623,6 +713,11 @@ export function createTree(scene) {
     setMorph(v) {
       morph = v;
       for (const u of allUniforms) u.uMorph.value = v;
+      const fade = v > 0.01;
+      if (linerMat.transparent !== fade) {
+        linerMat.transparent = fade;
+        linerMat.needsUpdate = true;
+      }
       linerMat.opacity = 1 - v * 0.97;
       coreMat.opacity = 1 - v * 0.97;
       liner.visible = v < 0.98;
