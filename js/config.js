@@ -7,7 +7,7 @@ export const CONFIG = {
     spiralCount: 300,      // 螺旋灯珠数
     height: 26,            // 树高
     baseRadius: 8.4,       // 底部半径
-    coneLayers: 5,         // 内衬实体锥层数
+    coneLayers: 7,         // 实心枝层数（越多层次越密）
   },
   palette: {
     // 冰雪蓝配色：主色冰蓝 + 霜白高光，红色只留给丝带和点缀

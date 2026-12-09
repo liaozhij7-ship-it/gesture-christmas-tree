@@ -288,24 +288,77 @@ export function createTree(scene) {
   });
   group.add(dust.points);
 
-  /* ---------- 实体内衬（让树有体积感） ---------- */
+  /* ---------- 实心树身：多层枝层 + 不透光内核 ---------- */
   const liner = new THREE.Group();
+  // 枝层材质：顶点色做明暗（枝梢亮、靠近树干暗），整体不透光
   const linerMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.82,
+    metalness: 0.04,
+    envMapIntensity: 0.3,
+    transparent: true,
+    opacity: 1,
+    side: THREE.DoubleSide,
+  });
+  const coreMat = new THREE.MeshStandardMaterial({
     color: P.deepGreen,
     roughness: 0.95,
-    metalness: 0.05,
-    envMapIntensity: 0.22,
+    metalness: 0.02,
+    envMapIntensity: 0.15,
     transparent: true,
-    opacity: 0.92,
+    opacity: 1,
   });
-  const step = (C.height * 0.72) / C.coneLayers;
-  for (let i = 0; i < C.coneLayers; i++) {
-    const r = C.baseRadius * (1 - i * 0.135);
-    const h = C.height * 0.3;
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 48, 1, true), linerMat);
-    cone.position.y = i * step + h / 2;
-    liner.add(cone);
+  const tipColor = new THREE.Color(P.evergreen).lerp(new THREE.Color(P.champagne), 0.12).multiplyScalar(0.8);
+  const innerColor = new THREE.Color(P.deepGreen).multiplyScalar(0.55);
+
+  /** 一层枝叶：锥形裙摆，裙边按角度起伏成枝梢，并向下垂 */
+  const makeTier = (radius, height, teeth, phase) => {
+    const geo = new THREE.ConeGeometry(radius, height, Math.max(144, teeth * 10), 8, true);
+    const pos = geo.attributes.position;
+    const col = new Float32Array(pos.count * 3);
+    const c = new THREE.Color();
+    for (let k = 0; k < pos.count; k++) {
+      const x = pos.getX(k);
+      const y = pos.getY(k);
+      const z = pos.getZ(k);
+      const v = (height / 2 - y) / height;           // 0 = 锥尖，1 = 裙边
+      const a = Math.atan2(z, x);
+      const wave = Math.sin(a * teeth + phase);
+      const wave2 = Math.sin(a * teeth * 2.3 + phase * 1.7);
+      // 越靠裙边起伏越大：形成一根根伸出去的枝梢
+      const amp = Math.pow(v, 2.2);
+      const scale = 1 + amp * (0.17 * wave + 0.06 * wave2);
+      pos.setXYZ(k, x * scale, y - amp * (0.55 + 0.45 * wave) * height * 0.16, z * scale);
+      // 明暗：枝梢挂霜偏亮，靠近树干偏暗，再叠一点逐点噪声做针叶感
+      c.copy(innerColor).lerp(tipColor, Math.pow(v, 1.6) * (0.62 + 0.38 * (0.5 + 0.5 * wave)));
+      c.multiplyScalar(0.9 + Math.random() * 0.2);
+      col[k * 3] = c.r;
+      col[k * 3 + 1] = c.g;
+      col[k * 3 + 2] = c.b;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.computeVertexNormals();
+    return geo;
+  };
+
+  const tiers = C.coneLayers;
+  const step = (C.height * 0.84) / tiers;
+  for (let i = 0; i < tiers; i++) {
+    const t0 = i / tiers;                                  // 0 = 最底层
+    const r = C.baseRadius * Math.pow(1 - t0, 0.85) * 0.9 + 0.45;
+    const h = step * 2.05;                                 // 层与层重叠，看不到缝
+    const tier = new THREE.Mesh(makeTier(r, h, 17 + (i % 3) * 3, i * 1.9), linerMat);
+    tier.position.y = t0 * C.height * 0.84 + h / 2;
+    liner.add(tier);
   }
+  // 内核：整棵树那么高的实心锥，彻底挡住后面的星星和粒子
+  const core = new THREE.Mesh(
+    new THREE.ConeGeometry(C.baseRadius * 0.74, C.height * 0.97, 48, 1, true),
+    coreMat
+  );
+  core.position.y = C.height * 0.485;
+  liner.add(core);
   const trunk = new THREE.Mesh(
     new THREE.CylinderGeometry(C.baseRadius * 0.09, C.baseRadius * 0.13, C.height * 0.1, 16),
     new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: 0.95 })
@@ -570,7 +623,9 @@ export function createTree(scene) {
     setMorph(v) {
       morph = v;
       for (const u of allUniforms) u.uMorph.value = v;
-      linerMat.opacity = 0.92 * (1 - v * 0.97);
+      linerMat.opacity = 1 - v * 0.97;
+      coreMat.opacity = 1 - v * 0.97;
+      liner.visible = v < 0.98;
       trunk.material.opacity = 1 - v * 0.97;
       trunk.material.transparent = true;
       star.visible = v < 0.75;
