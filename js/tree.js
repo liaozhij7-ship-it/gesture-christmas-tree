@@ -206,11 +206,12 @@ export function createTree(scene) {
     // 粗细层次：绝大多数是细尘，少数是较大的亮点（幂分布），画面才有呼吸和主次
     sizeFn: () => 0.55 + Math.pow(Math.random(), 3.2) * 1.9,
     treeFn: () => {
-      // 锥面分布：底部宽顶部窄，加一点随机厚度
+      // 锥面分布：底部宽顶部窄。绝大多数粒子贴住锥面，轮廓才锐利；
+      // 只留少量（12%）填充内部，避免树身变成一团均匀的雾
       const t = Math.pow(Math.random(), 0.78); // 偏向底部
       const y = t * C.height;
       const rMax = C.baseRadius * Math.pow(1 - t, 0.85);
-      const r = rMax * rand(0.25, 1.0);
+      const r = rMax * (Math.random() < 0.88 ? rand(0.9, 1.02) : rand(0.25, 0.9));
       const a = Math.random() * TAU + t * 6.0;
       return V(Math.cos(a) * r, y, Math.sin(a) * r);
     },
@@ -268,7 +269,8 @@ export function createTree(scene) {
     treeFn: () => {
       const t = Math.random();
       const y = rand(0, C.height * 1.15);
-      const r = C.baseRadius * rand(0.6, 2.5) * (1 - t * 0.25);
+      // 全部落在树身之外：尘在树里会糊掉轮廓，只留树外一圈氛围
+      const r = C.baseRadius * rand(1.25, 2.6) * (1 - t * 0.25);
       const a = Math.random() * TAU;
       return V(Math.cos(a) * r, y, Math.sin(a) * r);
     },
@@ -539,7 +541,8 @@ export function createTree(scene) {
         p.z += cos(uTime * 0.33 + position.x) * 1.2;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         gl_Position = projectionMatrix * mv;
-        gl_PointSize = aSize * uPixelRatio * (170.0 / max(0.001, -mv.z));
+        // 限制最大粒径：贴脸的雪花会变成一颗大灰球，很抢眼
+        gl_PointSize = min(aSize * uPixelRatio * (170.0 / max(0.001, -mv.z)), 9.0 * uPixelRatio);
         vA = clamp(1.0 - p.y / 58.0, 0.15, 1.0);
       }
     `,

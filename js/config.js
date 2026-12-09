@@ -36,7 +36,7 @@ export const CONFIG = {
     minPolar: 0.28,
     maxPolar: 1.66,
   },
-  bloom: { strength: 0.58, radius: 0.46, threshold: 0.3 },
+  bloom: { strength: 0.36, radius: 0.32, threshold: 0.45 },
   morph: { speed: 1.7, spin: 0.16 },
   decor: {
     ribbonTurns: 4.2,        // 红丝带绕树圈数
