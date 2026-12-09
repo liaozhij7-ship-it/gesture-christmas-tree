@@ -17,18 +17,19 @@ function makeFramedTexture(img) {
   canvas.width = canvas.height = S;
   const ctx = canvas.getContext('2d');
 
-  // 金色渐变边框
+  // 相框渐变（配色在 config.palette 里，可改回金色）
+  const FO = CONFIG.palette.frameOuter || ['#f6e2a8', '#d4af37', '#8f6f1c', '#d4af37', '#f6e2a8'];
   const g = ctx.createLinearGradient(0, 0, S, S);
-  g.addColorStop(0, '#f6e2a8');
-  g.addColorStop(0.28, '#d4af37');
-  g.addColorStop(0.5, '#8f6f1c');
-  g.addColorStop(0.72, '#d4af37');
-  g.addColorStop(1, '#f6e2a8');
+  g.addColorStop(0, FO[0]);
+  g.addColorStop(0.28, FO[1]);
+  g.addColorStop(0.5, FO[2]);
+  g.addColorStop(0.72, FO[3]);
+  g.addColorStop(1, FO[4]);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, S, S);
 
   // 白卡纸
-  ctx.fillStyle = '#f6f2e8';
+  ctx.fillStyle = CONFIG.palette.frameMat || '#f6f2e8';
   ctx.fillRect(FRAME_OUTER, FRAME_OUTER, S - FRAME_OUTER * 2, S - FRAME_OUTER * 2);
 
   // 图片主体（等比裁切填满卡纸内区）
@@ -47,7 +48,7 @@ function makeFramedTexture(img) {
   ctx.restore();
 
   // 内描边
-  ctx.strokeStyle = 'rgba(60,45,10,.55)';
+  ctx.strokeStyle = CONFIG.palette.frameStroke || 'rgba(60,45,10,.55)';
   ctx.lineWidth = 2;
   ctx.strokeRect(ix, iy, iw, ih);
 

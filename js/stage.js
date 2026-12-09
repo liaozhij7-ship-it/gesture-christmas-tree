@@ -37,15 +37,15 @@ export function createStage(canvas) {
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   pmrem.dispose();
 
-  // 灯光
-  scene.add(new THREE.AmbientLight(0x5d6c8f, 0.32));
-  const key = new THREE.DirectionalLight(0xfff0d0, 1.05);
+  // 灯光（冷调：主光偏霜白，轮廓光冰蓝，树心一点冷白辉光）
+  scene.add(new THREE.AmbientLight(0x5a739c, 0.34));
+  const key = new THREE.DirectionalLight(0xdcecff, 1.0);
   key.position.set(14, 22, 16);
   scene.add(key);
-  const rim = new THREE.DirectionalLight(0x6fa8ff, 0.55);
+  const rim = new THREE.DirectionalLight(0x7fb4ff, 0.75);
   rim.position.set(-18, 12, -14);
   scene.add(rim);
-  const warm = new THREE.PointLight(0xffc978, 38, 55, 2);
+  const warm = new THREE.PointLight(0xa8d4ff, 30, 55, 2);
   warm.position.set(0, CONFIG.tree.height * 0.5, 0);
   scene.add(warm);
 

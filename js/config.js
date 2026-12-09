@@ -10,13 +10,21 @@ export const CONFIG = {
     coneLayers: 5,         // 内衬实体锥层数
   },
   palette: {
-    bg: 0x05070f,
-    gold: 0xd4af37,
-    champagne: 0xf3e2b8,
-    evergreen: 0x1f5c3d,
-    deepGreen: 0x0e3a26,
-    red: 0xb3202c,
-    snow: 0xdfe9ff,
+    // 冰雪蓝配色：主色冰蓝 + 霜白高光，红色只留给丝带和点缀
+    bg: 0x040914,
+    gold: 0x9fd0ff,          // 主强调色（冰蓝，替代原来的金）
+    champagne: 0xeaf4ff,     // 高光 / 灯珠
+    evergreen: 0x3d7fc0,     // 树体亮部
+    deepGreen: 0x143a63,     // 树体暗部 / 内衬
+    red: 0xc22b3a,           // 点缀红
+    snow: 0xe6f0ff,
+    ribbon: 0xb3202c,        // 丝带红
+    gifts: [0xb3202c, 0x1f4f86, 0xa9c0dc, 0x6f9bcc, 0x2b3a5c, 0x9c1f2e],
+    giftRibbon: 0xdfe8f5,
+    // 相框：银蓝渐变（原来是大金框）
+    frameOuter: ['#f6fbff', '#a8c8ee', '#55769e', '#a8c8ee', '#f6fbff'],
+    frameMat: '#f7fafd',
+    frameStroke: 'rgba(30,50,80,.55)',
   },
   camera: {
     fov: 45,
@@ -28,8 +36,14 @@ export const CONFIG = {
     minPolar: 0.28,
     maxPolar: 1.66,
   },
-  bloom: { strength: 0.62, radius: 0.42, threshold: 0.28 },
+  bloom: { strength: 0.58, radius: 0.46, threshold: 0.3 },
   morph: { speed: 1.7, spin: 0.16 },
+  decor: {
+    ribbonTurns: 4.2,        // 红丝带绕树圈数
+    ribbonWidth: 1.05,       // 丝带宽度（底部）
+    giftCount: 6,            // 树下礼物盒数量
+    bokehCount: 12,          // 前景虚化光斑数量
+  },
   gestures: {
     stableFrames: 4,      // 连续多少帧相同手势才生效（防抖）
     pinchRatio: 0.62,      // 捏合阈值（拇指尖-食指尖 / 手掌尺度）

@@ -149,7 +149,7 @@
   </ol>
   <p>两种方式混用也行：固化照片 + 临时再补几张。</p>
   <ol>
-    <li>照片会自动套上金边框 + 白卡纸，沿螺旋线挂到树身上。</li>
+    <li>照片会自动套上银蓝边框 + 浅色卡纸，沿螺旋线挂到树身上。</li>
     <li><strong>点击</strong>任意一张照片 → 拉到眼前聚焦；点空白处取消。开启摄像头后，捏合手势会抓取离手最近的那张。</li>
     <li>点<strong>「保存图片」</strong>可把当前画面导出成 PNG（左下角会显示上次导出的文件大小）。</li>
   </ol>
@@ -164,12 +164,17 @@
     <tr><th>参数</th><th>作用</th></tr>
     <tr><td><code>tree.ornamentCount</code></td><td>树体粒子数量（越多越密，也越吃性能）</td></tr>
     <tr><td><code>tree.height / baseRadius</code></td><td>树高与底部半径</td></tr>
-    <tr><td><code>palette</code></td><td>配色：午夜蓝底、金色、香槟、圣诞红、深绿</td></tr>
+    <tr><td><code>palette</code></td><td>配色：冰雪蓝主题（深蓝底、冰蓝/雪白粒子、圣诞红丝带、礼物盒 6 色）；相框用 <code>frameOuter / frameMat / frameStroke</code></td></tr>
+    <tr><td><code>decor</code></td><td>节日装饰：<code>ribbonTurns</code> 红丝带圈数、<code>ribbonWidth</code> 丝带宽度、<code>giftCount</code> 树下礼物盒数量（设 0 关闭）、<code>bokehCount</code> 前景虚化光斑数量</td></tr>
     <tr><td><code>bloom</code></td><td>泛光强度 / 半径 / 阈值（太亮就调小 strength）</td></tr>
     <tr><td><code>camera.radius / polar</code></td><td>默认镜头距离与俯仰角</td></tr>
     <tr><td><code>gestures.pinchRatio / fistRatio / openSpread</code></td><td>手势灵敏度阈值（手大或手小可以微调）</td></tr>
     <tr><td><code>photos.frameSize / helixRadius / helixTurn</code></td><td>照片大小、挂饰离树身的距离、螺旋圈数</td></tr>
   </table>
+  <div class="card">
+    <h3 style="margin-top:0">想换回金色系？</h3>
+    <p>当前是冰雪蓝主题。改回金色只需动 <code>js/config.js</code> 的 <code>palette</code>：把 <code>gold</code> 改回 <code>0xf5c96a</code>、<code>champagne</code> 改回 <code>0xffe9b8</code>，相框 <code>frameOuter</code> 换成金渐变 <code>['#fff3c4','#e2b34a','#8a6416','#e2b34a','#fff3c4']</code>、<code>frameMat</code> 改 <code>'#fbf6ea'</code>；另外 <code>css/style.css</code> 里把 <code>rgba(159,208,255,</code> / <code>rgba(234,244,255,</code> 换回金色 <code>rgba(245,201,106,</code> / <code>rgba(255,233,184,</code>，再刷新即可。</p>
+  </div>
 
   <h3>目录结构</h3>
   <pre>gesture-christmas-tree/
@@ -185,8 +190,8 @@
 │  ├─ config.js        ★ 所有可调参数集中在这里
 │  ├─ main.js          主控：状态机 + 渲染循环 + 界面交互
 │  ├─ stage.js         渲染器 / 相机 / 灯光 / 泛光后期
-│  ├─ tree.js          粒子树、星云、灯珠、雪花、树顶星
-│  ├─ photos.js        照片金框生成、螺旋排布、聚焦、抓放
+│  ├─ tree.js          粒子树、星云、灯串跑马、树顶星+星芒、红丝带、礼物盒、光斑、雪花
+│  ├─ photos.js        照片银蓝框生成、螺旋排布、聚焦、抓放
 │  ├─ fireworks.js     烟花粒子
 │  ├─ gestures.js      MediaPipe 接入、摄像头预览、骨架绘制
 │  └─ gesture-logic.js 手势判定核心（纯函数，可单测）
@@ -203,7 +208,7 @@
   </ul>
   <p>判定逻辑本身有单元测试覆盖，改完阈值可以跑一下：</p>
   <pre>node test-gestures.mjs</pre>
-  <p>会输出张开手掌 / 握拳 / 捏合 / 放松半握 四种姿态的判定结果，全绿说明阈值合理。</p>
+  <p>会输出张开手掌 / 握拳 / 捏合 / 比心 / 放松半握 五种姿态的判定结果，全绿说明阈值合理。</p>
 
   <h2>六、已知限制</h2>
   <ul>
