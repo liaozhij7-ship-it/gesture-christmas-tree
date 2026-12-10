@@ -59,6 +59,11 @@ body{
 #camOverlay{display:block;border-radius:7px;background:#0a0e18;width:240px;height:180px}
 .cam-status{margin-top:6px;font-size:11px;color:var(--dim);letter-spacing:.08em;text-align:center}
 .cam-status.on{color:var(--gold)}
+/* 失败原因：留在界面上、换行显示，手机上能看清 */
+.cam-status.err{
+  color:#ffb4b4;font-size:12px;line-height:1.55;letter-spacing:.02em;
+  text-align:left;white-space:normal;max-width:240px;margin-top:8px;
+}
 .cam-box.off{display:none}
 .cam-box.hidden{display:none}
 

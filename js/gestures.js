@@ -64,10 +64,25 @@ export class GestureReader {
   }
 
   async startCamera() {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
-      audio: false,
-    });
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      const err = new Error('mediaDevices unavailable');
+      err.name = 'UnsupportedError';
+      throw err;
+    }
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
+        audio: false,
+      });
+    } catch (e) {
+      // 部分手机不接受 ideal 约束，退回最简请求再试一次
+      if (e && (e.name === 'OverconstrainedError' || e.name === 'ConstraintNotSatisfiedError')) {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      } else {
+        throw e;
+      }
+    }
     this.video.srcObject = stream;
     await this.video.play();
     this.running = true;

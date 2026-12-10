@@ -124,11 +124,32 @@ const els = {
 };
 
 let toastTimer = null;
-function toast(msg) {
+function toast(msg, ms = 2200) {
   els.toast.textContent = msg;
   els.toast.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2200);
+  toastTimer = setTimeout(() => els.toast.classList.remove('show'), ms);
+}
+
+/** 把摄像头/模型加载的失败原因翻译成人话，并给出下一步 */
+function describeCameraError(e, stage) {
+  const name = e?.name || '';
+  if (stage === 'init') {
+    return '手势模型加载失败（模型约 27MB）：请检查网络后重试，或换用系统自带浏览器';
+  }
+  if (name === 'UnsupportedError' || !window.isSecureContext) {
+    return '这个浏览器拿不到摄像头：如果你是在微信/QQ/微博等 App 里打开的，请点右上角「在浏览器中打开」；也必须是 https 或 localhost 地址';
+  }
+  if (name === 'NotAllowedError' || name === 'SecurityError') {
+    return '浏览器没给摄像头权限：点地址栏左边的图标 → 允许摄像头，然后重新点「开启摄像头」';
+  }
+  if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+    return '没检测到摄像头：确认设备有摄像头且未被系统禁用';
+  }
+  if (name === 'NotReadableError' || name === 'TrackStartError') {
+    return '摄像头被其他应用占着：先关掉相机、微信视频、腾讯会议等，再重试';
+  }
+  return '摄像头不可用：' + (e?.message || e);
 }
 
 function updateStatus() {
@@ -144,24 +165,36 @@ els.camBtn.addEventListener('click', async () => {
     els.camBtn.classList.remove('on');
     els.camBox.classList.add('off');
     els.camStatus.textContent = '摄像头未开启';
-    els.camStatus.classList.remove('on');
+    els.camStatus.classList.remove('on', 'err');
     toast('摄像头已关闭');
     return;
   }
-  els.camBtn.textContent = '启动中…';
+  els.camBtn.textContent = '加载模型中…';
+  els.camStatus.classList.remove('err');
+  let stage = 'init';
   try {
     await reader.init();
+    stage = 'camera';
+    els.camBtn.textContent = '启动摄像头…';
     await reader.startCamera();
     els.camBtn.textContent = '关闭摄像头';
     els.camBtn.classList.add('on');
     els.camBox.classList.remove('off');
     els.camStatus.textContent = '手势识别运行中';
     els.camStatus.classList.add('on');
+    if (!CONFIG.ui?.showCameraPreview) els.camBox.classList.add('hidden');   // 成功后再按配置收起小窗
     toast('摄像头已开启 · 试试握拳 / 张手');
   } catch (e) {
     console.error(e);
     els.camBtn.textContent = '开启摄像头';
-    toast('摄像头不可用：' + (e?.message || e));
+    // 失败原因留在界面上（不只弹一下就消失），手机上一眼能看到
+    const msg = describeCameraError(e, stage);
+    // 预览小窗默认是隐藏的（showCameraPreview=false），失败时必须显示出来，否则看不到原因
+    els.camBox.classList.remove('off', 'hidden');
+    els.camStatus.textContent = msg;
+    els.camStatus.classList.remove('on');
+    els.camStatus.classList.add('err');
+    toast(msg, 8000);
   }
 });
 
